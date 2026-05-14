@@ -7,14 +7,22 @@ import InputGroup from 'react-bootstrap/InputGroup';
 export function AddItemForm({ onNewItem }) {
     const [newItem, setNewItem] = useState('');
     const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState('');
 
     const submitNewItem = (e) => {
         e.preventDefault();
+
+        if (!newItem.trim()) {
+            setError('Todo item cannot be empty.');
+            return;
+        }
+
+        setError('');
         setSubmitting(true);
 
         const options = {
             method: 'POST',
-            body: JSON.stringify({ name: newItem }),
+            body: JSON.stringify({ name: newItem.trim() }),
             headers: { 'Content-Type': 'application/json' },
         };
 
@@ -29,22 +37,29 @@ export function AddItemForm({ onNewItem }) {
 
     return (
         <Form onSubmit={submitNewItem}>
-            <InputGroup className="mb-3">
+            <InputGroup className="mb-1">
                 <Form.Control
                     value={newItem}
-                    onChange={(e) => setNewItem(e.target.value)}
+                    onChange={(e) => {
+                        setNewItem(e.target.value);
+                        if (error) setError('');
+                    }}
                     type="text"
                     placeholder="New Item"
                     aria-label="New item"
+                    isInvalid={!!error}
                 />
                 <Button
                     type="submit"
                     variant="success"
-                    disabled={!newItem.length}
+                    disabled={submitting}
                     className={submitting ? 'disabled' : ''}
                 >
                     {submitting ? 'Adding...' : 'Add Item'}
                 </Button>
+                <Form.Control.Feedback type="invalid">
+                    {error}
+                </Form.Control.Feedback>
             </InputGroup>
         </Form>
     );
