@@ -18,10 +18,14 @@ function init() {
                 console.log(`Using sqlite database at ${location}`);
 
             db.run(
-                'CREATE TABLE IF NOT EXISTS todo_items (id varchar(36), name varchar(255), completed boolean)',
-                (err, result) => {
+                'CREATE TABLE IF NOT EXISTS todo_items (id varchar(36), name varchar(255), completed boolean, due_date varchar(10))',
+                (err) => {
                     if (err) return rej(err);
-                    acc();
+                    // Migrate existing databases that don't have the due_date column
+                    db.run(
+                        'ALTER TABLE todo_items ADD COLUMN due_date varchar(10)',
+                        () => acc(), // Ignore error if column already exists
+                    );
                 },
             );
         });
@@ -37,17 +41,15 @@ async function teardown() {
     });
 }
 
+function mapRow({ due_date, completed, ...rest }) {
+    return { ...rest, completed: completed === 1, dueDate: due_date || null };
+}
+
 async function getItems() {
     return new Promise((acc, rej) => {
         db.all('SELECT * FROM todo_items', (err, rows) => {
             if (err) return rej(err);
-            acc(
-                rows.map((item) =>
-                    Object.assign({}, item, {
-                        completed: item.completed === 1,
-                    }),
-                ),
-            );
+            acc(rows.map(mapRow));
         });
     });
 }
@@ -56,13 +58,7 @@ async function getItem(id) {
     return new Promise((acc, rej) => {
         db.all('SELECT * FROM todo_items WHERE id=?', [id], (err, rows) => {
             if (err) return rej(err);
-            acc(
-                rows.map((item) =>
-                    Object.assign({}, item, {
-                        completed: item.completed === 1,
-                    }),
-                )[0],
-            );
+            acc(rows.map(mapRow)[0]);
         });
     });
 }
@@ -70,8 +66,8 @@ async function getItem(id) {
 async function storeItem(item) {
     return new Promise((acc, rej) => {
         db.run(
-            'INSERT INTO todo_items (id, name, completed) VALUES (?, ?, ?)',
-            [item.id, item.name, item.completed ? 1 : 0],
+            'INSERT INTO todo_items (id, name, completed, due_date) VALUES (?, ?, ?, ?)',
+            [item.id, item.name, item.completed ? 1 : 0, item.dueDate || null],
             (err) => {
                 if (err) return rej(err);
                 acc();
@@ -83,8 +79,8 @@ async function storeItem(item) {
 async function updateItem(id, item) {
     return new Promise((acc, rej) => {
         db.run(
-            'UPDATE todo_items SET name=?, completed=? WHERE id = ?',
-            [item.name, item.completed ? 1 : 0, id],
+            'UPDATE todo_items SET name=?, completed=?, due_date=? WHERE id = ?',
+            [item.name, item.completed ? 1 : 0, item.dueDate || null, id],
             (err) => {
                 if (err) return rej(err);
                 acc();

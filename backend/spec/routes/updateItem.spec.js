@@ -23,6 +23,7 @@ test('it updates items correctly', async () => {
     expect(db.updateItem.mock.calls[0][1]).toEqual({
         name: 'New title',
         completed: false,
+        dueDate: null,
     });
 
     expect(db.getItem.mock.calls.length).toBe(1);
@@ -30,4 +31,24 @@ test('it updates items correctly', async () => {
 
     expect(res.send.mock.calls[0].length).toBe(1);
     expect(res.send.mock.calls[0][0]).toEqual(ITEM);
+});
+
+test('it updates items with due date', async () => {
+    const req = {
+        params: { id: 1234 },
+        body: { name: 'New title', completed: false, dueDate: '2026-06-01' },
+    };
+    const res = { send: jest.fn() };
+
+    db.getItem.mockReturnValue(Promise.resolve(ITEM));
+    db.updateItem.mockClear();
+    db.getItem.mockClear();
+
+    await updateItem(req, res);
+
+    expect(db.updateItem.mock.calls[0][1]).toEqual({
+        name: 'New title',
+        completed: false,
+        dueDate: '2026-06-01',
+    });
 });

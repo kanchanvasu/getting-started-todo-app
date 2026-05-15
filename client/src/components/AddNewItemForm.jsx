@@ -6,6 +6,7 @@ import InputGroup from 'react-bootstrap/InputGroup';
 
 export function AddItemForm({ onNewItem }) {
     const [newItem, setNewItem] = useState('');
+    const [dueDate, setDueDate] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
     const submitNewItem = (e) => {
@@ -14,7 +15,7 @@ export function AddItemForm({ onNewItem }) {
 
         const options = {
             method: 'POST',
-            body: JSON.stringify({ name: newItem }),
+            body: JSON.stringify({ name: newItem, dueDate: dueDate || null }),
             headers: { 'Content-Type': 'application/json' },
         };
 
@@ -24,6 +25,7 @@ export function AddItemForm({ onNewItem }) {
                 onNewItem(item);
                 setSubmitting(false);
                 setNewItem('');
+                setDueDate('');
             });
     };
 
@@ -36,6 +38,12 @@ export function AddItemForm({ onNewItem }) {
                     type="text"
                     placeholder="New Item"
                     aria-label="New item"
+                />
+                <Form.Control
+                    value={dueDate}
+                    onChange={(e) => setDueDate(e.target.value)}
+                    type="date"
+                    aria-label="Due date"
                 />
                 <Button
                     type="submit"
