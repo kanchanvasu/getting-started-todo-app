@@ -6,6 +6,7 @@ module.exports = async (req, res) => {
         id: uuid(),
         name: req.body.name,
         completed: false,
+        dueDate: req.body.dueDate || null,
     };
 
     await db.storeItem(item);

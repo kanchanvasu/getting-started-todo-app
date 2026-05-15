@@ -9,6 +9,12 @@ import faCheckSquare from '@fortawesome/fontawesome-free-regular/faCheckSquare';
 import faSquare from '@fortawesome/fontawesome-free-regular/faSquare';
 import './ItemDisplay.scss';
 
+function isOverdue(dueDate, completed) {
+    if (!dueDate || completed) return false;
+    const todayStr = new Date().toISOString().split('T')[0];
+    return dueDate < todayStr;
+}
+
 export function ItemDisplay({ item, onItemUpdate, onItemRemoval }) {
     const toggleCompletion = () => {
         fetch(`/api/items/${item.id}`, {
@@ -16,6 +22,7 @@ export function ItemDisplay({ item, onItemUpdate, onItemRemoval }) {
             body: JSON.stringify({
                 name: item.name,
                 completed: !item.completed,
+                dueDate: item.dueDate,
             }),
             headers: { 'Content-Type': 'application/json' },
         })
@@ -29,8 +36,13 @@ export function ItemDisplay({ item, onItemUpdate, onItemRemoval }) {
         );
     };
 
+    const overdue = isOverdue(item.dueDate, item.completed);
+
     return (
-        <Container fluid className={`item ${item.completed && 'completed'}`}>
+        <Container
+            fluid
+            className={`item ${item.completed ? 'completed' : ''} ${overdue ? 'overdue' : ''}`}
+        >
             <Row>
                 <Col xs={2} className="text-center">
                     <Button
@@ -55,7 +67,12 @@ export function ItemDisplay({ item, onItemUpdate, onItemRemoval }) {
                     </Button>
                 </Col>
                 <Col xs={8} className="name">
-                    {item.name}
+                    <div>{item.name}</div>
+                    {item.dueDate && (
+                        <div className={`due-date ${overdue ? 'overdue-text' : ''}`}>
+                            Due: {item.dueDate}
+                        </div>
+                    )}
                 </Col>
                 <Col xs={2} className="text-center remove">
                     <Button
@@ -80,6 +97,7 @@ ItemDisplay.propTypes = {
         id: PropTypes.string,
         name: PropTypes.string,
         completed: PropTypes.bool,
+        dueDate: PropTypes.string,
     }),
     onItemUpdate: PropTypes.func,
     onItemRemoval: PropTypes.func,

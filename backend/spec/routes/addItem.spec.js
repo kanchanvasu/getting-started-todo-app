@@ -21,10 +21,28 @@ test('it stores item correctly', async () => {
 
     await addItem(req, res);
 
-    const expectedItem = { id, name, completed: false };
+    const expectedItem = { id, name, completed: false, dueDate: null };
 
     expect(db.storeItem.mock.calls.length).toBe(1);
     expect(db.storeItem.mock.calls[0][0]).toEqual(expectedItem);
     expect(res.send.mock.calls[0].length).toBe(1);
+    expect(res.send.mock.calls[0][0]).toEqual(expectedItem);
+});
+
+test('it stores item with due date', async () => {
+    const id = 'something-not-a-uuid';
+    const name = 'A sample item';
+    const dueDate = '2026-06-01';
+    const req = { body: { name, dueDate } };
+    const res = { send: jest.fn() };
+
+    uuid.mockReturnValue(id);
+    db.storeItem.mockClear();
+
+    await addItem(req, res);
+
+    const expectedItem = { id, name, completed: false, dueDate };
+
+    expect(db.storeItem.mock.calls[0][0]).toEqual(expectedItem);
     expect(res.send.mock.calls[0][0]).toEqual(expectedItem);
 });
